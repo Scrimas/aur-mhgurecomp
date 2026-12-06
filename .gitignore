@@ -1,0 +1,6 @@
+# makepkg's downloads and build output
+*.tar.gz
+*.png
+*.pkg.tar.*
+src/
+pkg/

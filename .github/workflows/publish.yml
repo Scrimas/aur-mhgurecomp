@@ -1,0 +1,26 @@
+# Every 5 minutes, publishes a new MHGURecomp version to the two AUR packages; a push here publishes hand edits.
+# After a failure, scheduled runs back off (backoff.sh); the 4th failure in a row turns this workflow off.
+name: publish
+on:
+  schedule: [{cron: '*/5 * * * *'}]
+  push: {branches: [main]}
+  workflow_dispatch:
+concurrency: publish
+permissions:
+  contents: write  # publish.sh commits each new version back here; backoff.sh keeps its state in a branch
+  actions: write   # backoff.sh turns this workflow off after the 4th failure in a row
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}  # publish.sh reads each package's last commit message
+      - env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # scheduled runs wait out the backoff, also when its state can't be read (the next run tries again)
+          if [ "$EVENT" = schedule ] && [ "$(./backoff.sh due 2> /dev/null)" != go ]; then exit 0; fi
+          if ./publish.sh "$EVENT"; then ./backoff.sh ok; else ./backoff.sh failed; fi
