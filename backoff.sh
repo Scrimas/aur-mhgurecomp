@@ -1,8 +1,9 @@
 #!/bin/bash
 # The bot's retry state after failures: a one-commit branch "backoff" whose message is the number of failures in a
 # row, dated at the last one. No branch: the last attempt worked.
-#   backoff.sh due     prints "go" when a scheduled run may try: 15 min, 1 h and 3 h after failures 1, 2 and 3; after
-#                      the 4th never (only a manual run), else "wait"
+#   backoff.sh due     for a scheduled run: "go" with no failure, "retry" once the wait after the last failure is over
+#                      (15 min, 1 h and 3 h after failures 1, 2 and 3; after the 4th never: only a manual run), else
+#                      "wait"
 #   backoff.sh failed  counts one more failure; the 4th in a row turns the workflow off and exits 1, so GitHub sends
 #                      its one failure email (the retries before it fail quietly)
 #   backoff.sh ok      clears the count
@@ -24,7 +25,9 @@ read -r n last <<< "$s"
 
 case ${1:-} in
     due)
-        if [ "$n" -lt ${#waits[@]} ] && [ $(($(date +%s) - last)) -ge "${waits[n]}" ]; then echo go; else echo wait; fi ;;
+        if [ "$n" -ge ${#waits[@]} ] || [ $(($(date +%s) - last)) -lt "${waits[n]}" ]; then echo wait
+        elif [ "$n" = 0 ]; then echo go
+        else echo retry; fi ;;
     ok)
         [ "$n" = 0 ] || git push -q origin :refs/heads/backoff ;;
     failed)

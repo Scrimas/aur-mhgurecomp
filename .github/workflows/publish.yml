@@ -22,5 +22,8 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           # scheduled runs wait out the backoff, also when its state can't be read (the next run tries again)
-          if [ "$EVENT" = schedule ] && [ "$(./backoff.sh due 2> /dev/null)" != go ]; then exit 0; fi
-          if ./publish.sh "$EVENT"; then ./backoff.sh ok; else ./backoff.sh failed; fi
+          mode=$EVENT
+          if [ "$EVENT" = schedule ]; then
+            case $(./backoff.sh due 2> /dev/null) in go) ;; retry) mode=retry ;; *) exit 0 ;; esac
+          fi
+          if ./publish.sh "$mode"; then ./backoff.sh ok; else ./backoff.sh failed; fi

@@ -1,8 +1,10 @@
 #!/bin/bash
-# One attempt of the bot. When the AUR is behind upstream, or always for a push or a manual run: brings each package
-# to the MHGURecomp version it follows, commits that here, then pushes every package whose files differ from its AUR
-# repo. Any error makes it exit non-zero, for backoff.sh to count.
-# Usage: publish.sh <GitHub event name>, with the AUR key in AUR_SSH_KEY.
+# One attempt of the bot. When the AUR is behind upstream, or always for a push, a manual run or a retry: brings each
+# package to the MHGURecomp version it follows, commits that here, then pushes every package whose files differ from
+# its AUR repo. Any error makes it exit non-zero, for backoff.sh to count.
+# Usage: publish.sh schedule | retry | <other GitHub event name>, with the AUR key in AUR_SSH_KEY. Only "schedule"
+# stops at the version check: a retry redoes everything, as the failed attempt may have been a hand edit at the same
+# version (a new pkgrel, a fix) that a version check can't see.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 pkgs=(mhgurecomp-bin mhgurecomp-prerelease-bin)
